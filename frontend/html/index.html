@@ -119,7 +119,7 @@
           <p>Guarda tus rutas, recibe alertas de precios y accede a recomendaciones personalizadas.</p>
 
           <div class="cta-buttons">
-            <button class="btn-primary" onclick="openModal()">Iniciar sesion</button>
+            <button class="btn-primary" data-log-action="open_login_modal" onclick="openModal()">Iniciar sesion</button>
             <a href="login.html" class="btn-primary">Iniciar sesión</a>
             <a href="register.html" class="btn-secondary">Registrarse</a>
           </div>
@@ -128,7 +128,7 @@
         <div id="modal" class="modal">
         <div class="modal-content">
 
-          <span class="close" onclick="closeModal()">✕</span>
+          <span class="close" data-log-action="close_login_modal" onclick="closeModal()">✕</span>
 
           <h2>Inicio de sesión</h2>
           <div class="cell">
@@ -140,7 +140,7 @@
 
                 <button class="search-btn" id="loginBtn">Iniciar sesión</button>
               </div>
-          <button class="btn-primary" onclick="closeModal()">Cerrar</button>
+          <button class="btn-primary" data-log-action="close_login_modal" onclick="closeModal()">Cerrar</button>
         </div>
       </div>
       <script>
@@ -421,11 +421,21 @@
       .then(r => r.json())
       .then(airports => {
         AIRPORTS = airports;
+        window.smartTravelLog?.({
+          event_type: "data_load",
+          target: "airports.json",
+        });
 
         createAutocomplete(document.getElementById('origin'));
         document.querySelectorAll('.dest-input').forEach(inp => createAutocomplete(inp));
       })
-      .catch(err => console.error("No se pudo cargar airports.json", err));
+      .catch(err => {
+        console.error("No se pudo cargar airports.json", err);
+        window.smartTravelLog?.({
+          event_type: "client_error",
+          target: "load_airports",
+        });
+      });
 
     // =========================
     // Add destination row
@@ -579,8 +589,6 @@
       localStorage.setItem("busquedaVuelo", JSON.stringify(datosCompletos));
 
       try {
-        console.log("DATOS EXACTOS ENVIADOS:", JSON.stringify(datos, null, 2));
-
         const response = await fetch("http://127.0.0.1:8000/route", {
           method: "POST",
           headers: {
@@ -590,11 +598,14 @@
         });
 
         const resultado = await response.json();
-        console.log("RESPUESTA BACKEND:", resultado);
         localStorage.setItem("resultadoBusqueda", JSON.stringify(resultado));
         window.location.href = "./busqueda.html";
       } catch (error) {
         console.error("Error en la búsqueda:", error);
+        window.smartTravelLog?.({
+          event_type: "client_error",
+          target: "route_search",
+        });
         alert("Error al conectar con el servidor");
       }
      });

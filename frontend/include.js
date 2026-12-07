@@ -1,5 +1,116 @@
 (async function () {
   const API_URL = "http://127.0.0.1:8000";
+  let telemetryWarningShown = false;
+
+  function warnTelemetryUnavailable() {
+    if (telemetryWarningShown) return;
+    telemetryWarningShown = true;
+    console.warn("No se pudo enviar el evento de uso al backend.");
+  }
+
+  function reportEvent(event) {
+    fetch(`${API_URL}/client-events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...event,
+        page: window.location.pathname.split("/").pop() || "index.html",
+      }),
+      keepalive: true,
+    })
+      .then((response) => {
+        if (!response.ok) warnTelemetryUnavailable();
+      })
+      .catch(warnTelemetryUnavailable);
+  }
+
+  window.smartTravelLog = reportEvent;
+
+  function fieldChangeDetails(input) {
+    const field =
+      input.id ||
+      input.name ||
+      input.classList[0] ||
+      input.tagName.toLowerCase();
+    const details = { event_type: "field_change", field };
+    const type = (input.type || "").toLowerCase();
+    const labelText = input.closest("label")?.textContent || "";
+    const sensitive = /password|email|token|card|cvv|cuenta|tarjeta/i.test(
+      `${field} ${type} ${labelText}`,
+    );
+
+    if (sensitive) return details;
+
+    if (field === "origin" || field === "dest-input") {
+      const match = input.value.match(/\(([A-Z]{3})\)/i) ||
+        input.value.match(/^([A-Z]{3})$/i);
+      if (match) details.value = match[1].toUpperCase();
+    } else if (field === "dateOut" || field === "dateBack") {
+      if (input.value) details.value = input.value;
+    } else if (field === "dateMode") {
+      if (input.checked) details.value = input.value;
+    } else if (field === "days-input" || field === "budget") {
+      if (input.value !== "" && Number.isFinite(Number(input.value))) {
+        details.value = Number(input.value);
+      }
+    } else if (field === "compare-check") {
+      details.value = input.checked;
+    } else if (field === "flexibleText") {
+      details.value = input.value.length;
+    }
+
+    return details;
+  }
+
+  document.addEventListener("click", (event) => {
+    const clickedElement =
+      event.target instanceof Element ? event.target : event.target.parentElement;
+    const control = clickedElement?.closest(
+      "button, a, [role='button'], summary, input[type='submit'], [onclick], .close",
+    );
+    if (!control) return;
+
+    let target = control.dataset.logAction || control.id;
+
+    if (!target && control.tagName === "A") {
+      target = control.getAttribute("href")?.split("/").pop()?.split("?")[0];
+    }
+    if (!target) {
+      target =
+        control.classList[0] ||
+        control.getAttribute("title") ||
+        control.getAttribute("aria-label");
+    }
+    if (!target) target = control.tagName.toLowerCase();
+
+    reportEvent({ event_type: "click", target });
+  });
+
+  document.addEventListener("change", (event) => {
+    if (event.target.matches("input, select, textarea")) {
+      reportEvent(fieldChangeDetails(event.target));
+    }
+  });
+
+  document.addEventListener("submit", (event) => {
+    reportEvent({
+      event_type: "form_submit",
+      target: event.target.id || event.target.className || "form",
+    });
+  });
+
+  window.addEventListener("error", (event) => {
+    reportEvent({
+      event_type: "client_error",
+      target: event.error?.name || "javascript_error",
+    });
+  });
+
+  window.addEventListener("unhandledrejection", () => {
+    reportEvent({ event_type: "client_error", target: "unhandled_rejection" });
+  });
+
+  reportEvent({ event_type: "page_view" });
 
   async function load(id, file) {
     const el = document.getElementById(id);
@@ -10,8 +121,10 @@
       if (!res.ok) throw new Error(`${file} (HTTP ${res.status})`);
 
       el.innerHTML = await res.text();
+      reportEvent({ event_type: "data_load", target: `${id}.html` });
     } catch (err) {
       console.error(`Error cargando ${id}:`, err);
+      reportEvent({ event_type: "client_error", target: `load_${id}` });
       el.innerHTML = `<!-- Error cargando ${id} -->`;
     }
   }
@@ -62,6 +175,7 @@
     } catch (err) {
       // Un fallo de conexión no elimina el token.
       console.error("No se ha podido comprobar la sesión:", err);
+      reportEvent({ event_type: "client_error", target: "session_check" });
       loginLink.title = "No se pudo comprobar la sesión. Reintenta al recargar.";
     }
   }

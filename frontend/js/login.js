@@ -34,6 +34,12 @@ loginForm.addEventListener("submit", async (event) => {
     });
 
     if (!response.ok) {
+      window.smartTravelLog?.({
+        event_type: "validation_error",
+        target: response.status === 401
+          ? "login_credentials_rejected"
+          : "login_request_failed",
+      });
       loginMensaje.textContent =
         response.status === 401
           ? "Correo o contraseña incorrectos."
@@ -54,6 +60,10 @@ loginForm.addEventListener("submit", async (event) => {
     // Ajusta esta ruta si tu página principal está en otra carpeta.
     window.location.href = "index.html";
   } catch (error) {
+    window.smartTravelLog?.({
+      event_type: "client_error",
+      target: "login_request",
+    });
     loginMensaje.textContent =
       "No se ha podido conectar con el servidor. Comprueba que el backend esté funcionando.";
   } finally {

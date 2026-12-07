@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 from datetime import datetime, timedelta, timezone
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.models import User
 
+logger = logging.getLogger("smart_travel")
 password_hash = PasswordHash.recommended()
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -93,12 +95,14 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     email = normalize_email(data.email)
 
     if not EMAIL_PATTERN.fullmatch(email):
+        logger.warning("Registro rechazado | motivo=correo_invalido")
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="El correo electrónico no tiene un formato válido.",
         )
 
     if len(data.password) < 8:
+        logger.warning("Registro rechazado | motivo=contrasena_corta")
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="La contraseña debe tener al menos 8 caracteres.",
@@ -110,6 +114,7 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         .first()
     )
     if existing_user is not None:
+        logger.info("Registro rechazado | motivo=correo_duplicado")
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Ya existe una cuenta con este correo.",
@@ -125,12 +130,14 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
+        logger.info("Registro rechazado | motivo=conflicto_correo_unico")
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Ya existe una cuenta con este correo.",
         )
 
     db.refresh(user)
+    logger.info("Registro completado")
     return user
 
 
@@ -139,6 +146,7 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
     user = authenticate_user(db, data.email, data.password)
 
     if user is None:
+        logger.warning("Inicio de sesion rechazado | motivo=credenciales_invalidas")
         raise HTTPException(
             status_code=401,
             detail="Correo o contraseña incorrectos",
@@ -155,6 +163,7 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
         algorithm=ALGORITHM,
     )
 
+    logger.info("Inicio de sesion correcto")
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -172,6 +181,7 @@ def get_current_user(
     )
 
     if credentials is None:
+        logger.warning("Validacion de sesion rechazada | motivo=token_ausente")
         raise error
 
     try:
@@ -183,11 +193,13 @@ def get_current_user(
         )
         user_id = int(payload["sub"])
     except (InvalidTokenError, ValueError, TypeError):
+        logger.warning("Validacion de sesion rechazada | motivo=token_invalido")
         raise error
 
     user = db.query(User).filter(User.id == user_id).first()
 
     if user is None:
+        logger.warning("Validacion de sesion rechazada | motivo=usuario_inexistente")
         raise error
 
     return user

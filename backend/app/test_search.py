@@ -1,6 +1,9 @@
 from app.db import SessionLocal
+from app.config_logs import setup_logging
 from app import models
 from itertools import permutations
+
+logger = setup_logging()
 
 
 def cheapest_flight_per_day(flights):
@@ -36,15 +39,14 @@ db = SessionLocal()
 try:
     flights = db.query(models.Flight).all()
 
-    print(f"Vuelos antes del filtro: {len(flights)}")
+    logger.info("Prueba de ruta iniciada | vuelos_antes_filtro=%s", len(flights))
 
     best_daily_flights = cheapest_flight_per_day(flights)
 
-    print(f"Vuelos después del filtro: {len(best_daily_flights)}")
-    print()
+    logger.info("Filtrado de vuelos completado | vuelos_despues_filtro=%s", len(best_daily_flights))
 
     for flight in best_daily_flights:
-        print(
+        logger.info(
             f"{flight.origin_airport.code} -> {flight.destination_airport.code} | "
             f"{flight.departure_time.date()} | "
             f"{flight.flight_number} | "
@@ -82,18 +84,15 @@ try:
             best_route = (route, selected_flights)
 
     if best_route:
-        print("\nMejor ruta encontrada:")
-        print(" -> ".join(best_route[0]))
-        print(f"Coste total: {best_cost}€")
+        logger.info("Mejor ruta encontrada | ruta=%s | coste=%s", " -> ".join(best_route[0]), best_cost)
 
-        print("\nVuelos elegidos:")
         for flight in best_route[1]:
-            print(
+            logger.info(
                 f"{flight.origin_airport.code} -> {flight.destination_airport.code} | "
                 f"{flight.flight_number} | {flight.price}€"
             )
     else:
-        print("No se encontró ninguna ruta válida")
+        logger.warning("Prueba de ruta finalizada | resultado=sin_ruta_valida")
 
 finally:
     db.close()

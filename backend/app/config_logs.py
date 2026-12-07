@@ -1,11 +1,20 @@
 import logging
+from contextvars import ContextVar
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+request_id_context = ContextVar("smart_travel_request_id", default="-")
+
+
+class RequestIdFilter(logging.Filter):
+    def filter(self, record):
+        record.request_id = request_id_context.get()
+        return True
+
+
 def setup_logging():
-    # Carpeta donde se guardarán los archivos de logs
     log_dir = Path(__file__).resolve().parents[2] / "logs"
-    log_dir.mkdir(exist_ok=True)
+    log_dir.mkdir(parents=True, exist_ok=True)
 
     logger = logging.getLogger("smart_travel")
     logger.setLevel(logging.DEBUG)
@@ -15,18 +24,17 @@ def setup_logging():
     if logger.handlers:
         return logger
 
-    # Formato común para todos los logs
     formatter = logging.Formatter(
-        "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+        "%(asctime)s | %(levelname)s | %(name)s | request_id=%(request_id)s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S"
     )
+    request_id_filter = RequestIdFilter()
 
-    # Mostrar mensajes en la terminal
     console_handler = logging.StreamHandler()
     console_handler.setLevel(logging.INFO)
     console_handler.setFormatter(formatter)
+    console_handler.addFilter(request_id_filter)
 
-    # Guardar mensajes en un archivo
     file_handler = RotatingFileHandler(
         log_dir / "app.log",
         maxBytes=5_000_000,
@@ -35,6 +43,7 @@ def setup_logging():
     )
     file_handler.setLevel(logging.DEBUG)
     file_handler.setFormatter(formatter)
+    file_handler.addFilter(request_id_filter)
 
     logger.addHandler(console_handler)
     logger.addHandler(file_handler)

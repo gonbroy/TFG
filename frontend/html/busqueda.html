@@ -316,9 +316,6 @@
     });
 
     document.getElementById("debug").textContent = "Datos cargados";
-    console.log("Leído:", b);
-    console.log("RESULTADO BACKEND:", resultado);
-
     renderResults(resultado);
   }
 
@@ -375,6 +372,7 @@ function renderResults(resultado) {
       <div class="right actions">
         <a class="btn btn-ghost" href="detalles.html">Más detalles</a>
         <button class="btn btn-primary js-open"
+                data-log-action="open_route_details"
                 data-route="${route.join(" → ")}"
                 data-price="${price}€">
           Detalles

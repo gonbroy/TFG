@@ -16,12 +16,20 @@ registerForm.addEventListener("submit", async (event) => {
   registerMensaje.textContent = "";
 
   if (password.length < 8) {
+    window.smartTravelLog?.({
+      event_type: "validation_error",
+      target: "register_password_too_short",
+    });
     registerMensaje.textContent =
       "La contraseña debe tener al menos 8 caracteres.";
     return;
   }
 
   if (password !== passwordConfirmation) {
+    window.smartTravelLog?.({
+      event_type: "validation_error",
+      target: "register_password_mismatch",
+    });
     registerMensaje.textContent = "Las contraseñas no coinciden.";
     return;
   }
@@ -43,6 +51,13 @@ registerForm.addEventListener("submit", async (event) => {
       return;
     }
 
+    window.smartTravelLog?.({
+      event_type: "validation_error",
+      target: response.status === 409
+        ? "register_email_exists"
+        : "register_request_failed",
+    });
+
     let detail = "No se ha podido crear la cuenta.";
 
     try {
@@ -59,6 +74,10 @@ registerForm.addEventListener("submit", async (event) => {
         ? "Ya existe una cuenta con este correo."
         : detail;
   } catch (error) {
+    window.smartTravelLog?.({
+      event_type: "client_error",
+      target: "register_request",
+    });
     registerMensaje.textContent =
       "No se ha podido conectar con el servidor. Comprueba que el backend esté funcionando.";
   } finally {

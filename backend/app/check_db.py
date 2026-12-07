@@ -1,28 +1,20 @@
 from app.db import SessionLocal
+from app.config_logs import setup_logging
 from app import models
 
+logger = setup_logging()
 db = SessionLocal()
 
-print("📊 CONTENIDO DE LA BASE DE DATOS\n")
+try:
+    airports = db.query(models.Airport).all()
+    flights = db.query(models.Flight).all()
+    users = db.query(models.User).all()
 
-# AIRPORTS
-airports = db.query(models.Airport).all()
-print(f"Aeropuertos ({len(airports)}):")
-for a in airports:
-    print(a.__dict__)
-print()
-
-# FLIGHTS
-flights = db.query(models.Flight).all()
-print(f"Vuelos ({len(flights)}):")
-for f in flights:
-    print(f.__dict__)
-print()
-
-# USERS (opcional)
-users = db.query(models.User).all()
-print(f"Usuarios ({len(users)}):")
-for u in users:
-    print(u.__dict__)
-
-db.close()
+    logger.info(
+        "Inspeccion de base de datos completada | aeropuertos=%s | vuelos=%s | usuarios=%s",
+        len(airports),
+        len(flights),
+        len(users),
+    )
+finally:
+    db.close()

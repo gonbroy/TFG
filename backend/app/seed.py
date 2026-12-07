@@ -1,15 +1,18 @@
 from datetime import datetime
 from app.db import SessionLocal
+from app.config_logs import setup_logging
 from app import models
+
+logger = setup_logging()
 
 
 def seed_airports():
     db = SessionLocal()
 
-    print("Entrando en la función seed_airports()...")
+    logger.info("Carga inicial de aeropuertos iniciada")
 
     if db.query(models.Airport).count() > 0:
-        print("⚠️ Aeropuertos ya existen, no se insertan")
+        logger.info("Carga inicial de aeropuertos omitida | motivo=ya_existen")
         db.close()
         return
 
@@ -23,16 +26,16 @@ def seed_airports():
     db.commit()
     db.close()
 
-    print("✅ Aeropuertos insertados correctamente")
+    logger.info("Carga inicial de aeropuertos completada | total=%s", len(airports))
 
 
 def seed_flights():
     db = SessionLocal()
 
-    print("Entrando en la función seed_flights()...")
+    logger.info("Carga inicial de vuelos iniciada")
 
     if db.query(models.Flight).count() > 0:
-        print("⚠️ Vuelos ya existen, no se insertan")
+        logger.info("Carga inicial de vuelos omitida | motivo=ya_existen")
         db.close()
         return
 
@@ -41,7 +44,7 @@ def seed_flights():
     bcn = db.query(models.Airport).filter_by(code="BCN").first()
 
     if not svq or not mad or not bcn:
-        print("❌ Faltan aeropuertos en la base de datos")
+        logger.error("Carga inicial de vuelos fallida | motivo=faltan_aeropuertos")
         db.close()
         return
 
@@ -255,7 +258,7 @@ def seed_flights():
     db.commit()
     db.close()
 
-    print("✅ Vuelos insertados correctamente")
+    logger.info("Carga inicial de vuelos completada | total=%s", len(flights))
 
 
 if __name__ == "__main__":
