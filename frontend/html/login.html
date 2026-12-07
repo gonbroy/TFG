@@ -31,17 +31,33 @@
         <div class="cell">
           <div class="label">Inicio de sesión</div>
 
-          <h3>Usuario:</h3>
-          <input id="usuario" type="text" autocomplete="off">
+          <form id="loginForm">
+            <h3><label for="usuario">Correo electrónico:</label></h3>
+            <input
+              id="usuario"
+              type="email"
+              autocomplete="username"
+              required
+            >
 
-          <h3>Contraseña:</h3>
-          <input id="contrasena" type="password" autocomplete="off">
+            <h3><label for="contrasena">Contraseña:</label></h3>
+            <input
+              id="contrasena"
+              type="password"
+              autocomplete="current-password"
+              required
+            >
 
-          <div class="subtext">
-            ¿Ya tienes una cuenta? Inicia sesión para acceder a tus planes de viaje personalizados.
-          </div>
+            <div class="subtext">
+              Inicia sesión para acceder a tus planes de viaje personalizados.
+            </div>
 
-          <button class="search-btn" id="loginBtn">Iniciar sesión</button>
+            <p id="loginMensaje" role="alert" aria-live="polite"></p>
+
+            <button class="search-btn" id="loginBtn" type="submit">
+              Iniciar sesión
+            </button>
+          </form>
         </div>
 
       </div>
@@ -51,6 +67,6 @@
   <div id="footer"></div>
 
   <script src="../include.js"></script>
-
+  <script src="../js/login.js"></script>
 </body>
 </html>

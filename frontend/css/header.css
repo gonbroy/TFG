@@ -58,3 +58,38 @@
 .profile-btn:hover{
   border-color: rgba(37,99,235,.5);
 }
+
+#authArea {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#authArea [hidden] {
+  display: none !important;
+}
+
+#userArea:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#userEmail {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#logoutBtn {
+  padding: 8px 14px;
+  border: 1px solid #dce3ef;
+  border-radius: 8px;
+  background: white;
+  color: #263b5e;
+  cursor: pointer;
+}
+
+#logoutBtn:hover {
+  background: #f0f4fa;
+}

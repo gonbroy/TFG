@@ -8,6 +8,16 @@
       </div>
     </a>
 
-    <a href="login.html" class="profile-btn" title="Perfil">👤</a>
+   <div id="authArea">
+  <!-- Visible cuando no hay sesión -->
+  <a href="login.html" id="loginLink" class="profile-btn"
+     title="Iniciar sesión">👤</a>
+
+  <!-- Visible cuando el backend confirme la sesión -->
+  <div id="userArea" hidden>
+    <span id="userEmail"></span>
+    <button id="logoutBtn" type="button">Cerrar sesión</button>
+  </div>
+</div>
   </div>
 </header>

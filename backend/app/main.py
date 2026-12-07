@@ -4,15 +4,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from datetime import datetime
 
+from backend.app.config_logs import setup_logging
+from backend.app.auth import router as auth_router
 from backend.app.algorithms.route_opt import compute_route
 from backend.app.db import Base, engine, get_db
 import backend.app.models as models
 
-from backend.app.config_logs import setup_logging
-
 logger = setup_logging()
 
 app = FastAPI()
+
+app.include_router(auth_router)
 
 # Crear tablas en el arranque
 Base.metadata.create_all(bind=engine)
